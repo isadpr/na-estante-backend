@@ -1,79 +1,67 @@
-# Na Estante — Back-end API
+# Na Estante (API)
 
-API RESTful desenvolvida em **Python** com **FastAPI**, **SQLAlchemy** e **SQLite** para o MVP **Na Estante**, um aplicativo de registro e acompanhamento de leituras pessoais.
+API REST do **Na Estante**, meu MVP de acompanhamento de leituras pessoais. Ela permite cadastrar livros, associar gêneros, marcar favoritos, registrar nota (1 a 5) e resenha, e manter um diário de leitura por data e página.
 
-Com o **Na Estante**, o usuário pode cadastrar livros, associá-los a gêneros, marcar favoritos, avaliar (1 a 5 estrelas), escrever resenhas e acompanhar seu histórico de leitura por data e página.
+Feita em Python com FastAPI, SQLAlchemy e SQLite.
 
-## Arquitetura do Projeto
+## Estrutura do projeto
 
-```text
-na-estante/
-├── main.py              # Inicialização da aplicação, CORS, lifespan e registro de rotas
-├── database.py          # Configuração do SQLite, foreign keys, SessionLocal e seed de gêneros
-├── models/              # Modelos ORM (tabelas do banco de dados)
-│   ├── base.py
-│   ├── genre.py         # Genre + tabela associativa book_genres (N:N)
-│   ├── book.py          # Book
-│   └── reading_log.py   # ReadingLog (1:N com Book)
-├── schemas/             # Schemas Pydantic (validação de entrada e saída)
-│   ├── genre.py
-│   ├── book.py          # BookCreate, BookUpdate, BookResponse
-│   └── reading_log.py   # ReadingLogCreate, ReadingLogResponse
-├── routers/             # Rotas organizadas por recurso REST
-│   ├── genres.py        # GET /genres/
-│   ├── books.py         # POST, GET, GET /{id}, PATCH /{id}, DELETE /{id}
-│   └── reading_logs.py  # POST/GET /books/{id}/reading-logs
-└── pyproject.toml       # Dependências do projeto gerenciadas pelo uv
-```
+- `main.py`: inicialização do FastAPI, CORS, criação do banco no startup e registro das rotas.
+- `database.py`: conexão com o SQLite (`na_estante.db`), `PRAGMA foreign_keys=ON` e lista padrão de gêneros (`DEFAULT_GENRES`).
+- `models/`: tabelas `books`, `genres`, `book_genres` (N:N) e `reading_logs` (1:N com `books`).
+- `schemas/`: modelos Pydantic de entrada e saída.
+- `routers/`: rotas separadas em `books.py`, `genres.py` e `reading_logs.py`.
+- `pyproject.toml`: dependências gerenciadas pelo `uv`.
 
 ## Pré-requisitos
 
-- **Python 3.12+**
-- **[uv](https://docs.astral.sh/uv/)** instalado no sistema
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/)
 
-## Como configurar e rodar localmente
+## Como rodar localmente
 
-1. Acesse a pasta do projeto back-end:
+1. Clone o repositório e entre na pasta do projeto:
 
    ```bash
-   cd na-estante
+   git clone https://github.com/isadpr/na-estante-backend.git
+   cd na-estante-backend
    ```
 
-2. Instale as dependências e crie/atualize o ambiente virtual:
+2. Instale as dependências:
 
    ```bash
    uv sync
    ```
 
-3. Inicie o servidor de desenvolvimento:
+3. Suba o servidor local:
 
    ```bash
    uv run fastapi dev main.py
    ```
 
-4. Acesse a documentação interativa (Swagger / OpenAPI):
+4. Abra o Swagger para testar as rotas:
 
-   - `http://127.0.0.1:8000/docs`
+   ```text
+   http://127.0.0.1:8000/docs
+   ```
 
-## Endpoints da API
+O banco `na_estante.db` é criado automaticamente na primeira execução, junto com os gêneros padrão. Se o servidor for reiniciado, os gêneros não são duplicados.
+
+## Rotas disponíveis
 
 ### Livros (`/books`)
 
-- `POST /books/` — Cadastra um novo livro com `genre_ids` (`201 Created`).
-- `GET /books/` — Lista livros com filtros opcionais: `status`, `favorite`, `genre_id` e `author` (`200 OK`).
-- `GET /books/{book_id}` — Busca um livro específico já com seus gêneros (`200 OK` / `404 Not Found`).
-- `PATCH /books/{book_id}` — Atualiza parcialmente um livro; enviar `genre_ids` substitui a lista de gêneros (`200 OK` / `404 Not Found`).
-- `DELETE /books/{book_id}` — Remove um livro e apaga em cascata suas associações de gêneros e histórico de leitura (`204 No Content` / `404 Not Found`).
+- `POST /books/`: cadastra um livro com `genre_ids` opcionais (`201 Created`).
+- `GET /books/`: lista os livros; aceita os filtros `status`, `favorite`, `genre_id` e `author` (`200 OK`).
+- `GET /books/{book_id}`: retorna um livro específico com seus gêneros (`200 OK` / `404 Not Found`).
+- `PATCH /books/{book_id}`: atualiza parcialmente um livro; enviar `genre_ids` substitui os gêneros atuais (`200 OK` / `404 Not Found`).
+- `DELETE /books/{book_id}`: remove um livro e, em cascata, seus gêneros vinculados e registros de leitura (`204 No Content` / `404 Not Found`).
 
 ### Gêneros (`/genres`)
 
-- `GET /genres/` — Lista os gêneros disponíveis em ordem alfabética (`200 OK`).
+- `GET /genres/`: lista os gêneros em ordem alfabética (`200 OK`).
 
-### Histórico de Leitura (`/books/{book_id}/reading-logs`)
+### Diário de leitura (`/books/{book_id}/reading-logs`)
 
-- `POST /books/{book_id}/reading-logs` — Registra o progresso de leitura com data, página e comentário obrigatório (`201 Created` / `404 Not Found`).
-- `GET /books/{book_id}/reading-logs` — Lista o histórico de leitura do livro em ordem de data (`200 OK` / `404 Not Found`).
-
-## Banco de dados e seed inicial
-
-O banco SQLite (`na_estante.db`) é criado automaticamente na primeira execução da API com integridade referencial ativada (`PRAGMA foreign_keys=ON`). A lista fixa de gêneros (`DEFAULT_GENRES` em `database.py`) também é populada automaticamente de forma **idempotente** — reiniciar o servidor nunca duplica registros.
+- `POST /books/{book_id}/reading-logs`: adiciona um registro com data, página e comentário (`201 Created` / `404 Not Found`).
+- `GET /books/{book_id}/reading-logs`: lista os registros do livro ordenados por data (`200 OK` / `404 Not Found`).
