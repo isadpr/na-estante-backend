@@ -45,7 +45,10 @@ def _resolve_genres(db: Session, genre_ids: list[int]) -> list[Genre]:
             "description": "One or more `genre_ids` were not found."
         },
         status.HTTP_422_UNPROCESSABLE_CONTENT: {
-            "description": "Invalid payload (e.g., missing `name` or `rating` out of 1-5)."
+            "description": (
+                "Invalid payload (e.g., missing `name`, `rating` out of 1-5, "
+                "or `rating`/`review` sent when `status` is not `completed`)."
+            )
         },
     },
 )
@@ -146,14 +149,21 @@ def get_book(book_id: int, db: Session = Depends(get_db)) -> Book:
     summary="Update a book",
     description=(
         "Partially updates an existing book. Passing `genre_ids` replaces "
-        "its genre associations."
+        "its genre associations. Rating and review are only allowed when the "
+        "resulting status is `completed`; changing from `completed` to another "
+        "status clears `rating` and `review`."
     ),
     responses={
         status.HTTP_200_OK: {"description": "Book updated successfully."},
         status.HTTP_404_NOT_FOUND: {
             "description": "Book or one or more `genre_ids` not found."
         },
-        status.HTTP_422_UNPROCESSABLE_CONTENT: {"description": "Invalid payload."},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "description": (
+                "Invalid payload (including sending `rating`/`review` when the "
+                "resulting status is not `completed`)."
+            )
+        },
     },
 )
 def update_book(
@@ -168,13 +178,33 @@ def update_book(
 
     updates = payload.model_dump(exclude_unset=True)
 
+    if "status" in updates:
+        if updates["status"] is None:
+            updates.pop("status")
+        else:
+            updates["status"] = updates["status"].value
+
+    final_status = updates.get("status", book.status)
+    sending_rating = "rating" in updates and updates["rating"] is not None
+    sending_review = (
+        "review" in updates
+        and updates["review"] is not None
+        and updates["review"].strip() != ""
+    )
+
+    if final_status != BookStatus.COMPLETED.value:
+        if sending_rating or sending_review:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Rating and review are only allowed when status is 'completed'.",
+            )
+        updates["rating"] = None
+        updates["review"] = None
+
     if "genre_ids" in updates:
         genre_ids = updates.pop("genre_ids")
         if genre_ids is not None:
             book.genres = _resolve_genres(db, genre_ids)
-
-    if "status" in updates and updates["status"] is not None:
-        updates["status"] = updates["status"].value
 
     for field, value in updates.items():
         setattr(book, field, value)

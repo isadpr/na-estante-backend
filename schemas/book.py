@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from schemas.genre import GenreResponse
 
@@ -42,6 +42,18 @@ class BookCreate(BaseModel):
         description="List of genre IDs returned by GET /genres/.",
         examples=[[1, 2]],
     )
+
+    @model_validator(mode="after")
+    def validate_rating_and_review_require_completed(self) -> "BookCreate":
+        has_rating = self.rating is not None
+        has_review = bool(self.review and self.review.strip())
+        if self.status != BookStatus.COMPLETED:
+            if has_rating or has_review:
+                raise ValueError(
+                    "Rating and review are only allowed when status is 'completed'."
+                )
+            self.review = None
+        return self
 
 
 class BookResponse(BaseModel):
