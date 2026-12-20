@@ -12,11 +12,12 @@ Feita em Python com FastAPI, SQLAlchemy e SQLite.
 - `schemas/`: modelos Pydantic de entrada e saída.
 - `routers/`: rotas separadas em `books.py`, `genres.py` e `reading_logs.py`.
 - `pyproject.toml`: dependências gerenciadas pelo `uv`.
+- `requirements.txt`: alternativa para instalar as dependências via `pip`.
 
 ## Pré-requisitos
 
 - Python 3.12+
-- [uv](https://docs.astral.sh/uv/)
+- [uv](https://docs.astral.sh/uv/) *(opcional — também é possível usar `venv` + `pip`)*
 
 ## Como rodar localmente
 
@@ -27,19 +28,34 @@ Feita em Python com FastAPI, SQLAlchemy e SQLite.
    cd na-estante-backend
    ```
 
-2. Instale as dependências:
+2. Instale as dependências e suba o servidor local:
+
+   **Com `uv`:**
 
    ```bash
    uv sync
-   ```
-
-3. Suba o servidor local:
-
-   ```bash
    uv run fastapi dev main.py
    ```
 
-4. Abra o Swagger para testar as rotas:
+   **Alternativa com `venv` + `pip`:**
+
+   ```bash
+   python -m venv .venv
+   ```
+
+   Ative o ambiente virtual:
+
+   - Windows (PowerShell): `.venv\Scripts\Activate.ps1`
+   - Linux / macOS: `source .venv/bin/activate`
+
+   Em seguida, instale as dependências e inicie o servidor:
+
+   ```bash
+   pip install -r requirements.txt
+   fastapi dev main.py
+   ```
+
+3. Abra o Swagger para testar as rotas:
 
    ```text
    http://127.0.0.1:8000/docs
