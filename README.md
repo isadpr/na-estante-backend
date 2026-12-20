@@ -67,10 +67,10 @@ O banco `na_estante.db` é criado automaticamente na primeira execução, junto 
 
 ### Livros (`/books`)
 
-- `POST /books/`: cadastra um livro com `genre_ids` opcionais (`201 Created`).
+- `POST /books/`: cadastra um livro com `genre_ids` opcionais; `rating` e `review` só são permitidos quando `status` é `completed` (`201 Created` / `404 Not Found` / `422 Unprocessable Content`).
 - `GET /books/`: lista os livros; aceita os filtros `status`, `favorite`, `genre_id` e `author` (`200 OK`).
 - `GET /books/{book_id}`: retorna um livro específico com seus gêneros (`200 OK` / `404 Not Found`).
-- `PATCH /books/{book_id}`: atualiza parcialmente um livro; enviar `genre_ids` substitui os gêneros atuais (`200 OK` / `404 Not Found`).
+- `PATCH /books/{book_id}`: atualiza parcialmente um livro; enviar `genre_ids` substitui os gêneros atuais, `rating` e `review` exigem `status = completed` e mudar de `completed` para outro status limpa esses campos (`200 OK` / `404 Not Found` / `422 Unprocessable Content`).
 - `DELETE /books/{book_id}`: remove um livro e, em cascata, seus gêneros vinculados e registros de leitura (`204 No Content` / `404 Not Found`).
 
 ### Gêneros (`/genres`)
